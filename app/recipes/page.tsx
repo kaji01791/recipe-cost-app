@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 
@@ -11,6 +12,11 @@ type Recipe = {
 };
 
 export default function RecipesPage() {
+  const router = useRouter();
+
+  const [authChecked, setAuthChecked] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
+
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [name, setName] = useState("");
   const [yieldCount, setYieldCount] = useState("");
@@ -30,12 +36,27 @@ export default function RecipesPage() {
   };
 
   useEffect(() => {
-    fetchRecipes();
-  }, []);
+    const checkLogin = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        router.push("/login");
+        return;
+      }
+
+      setUserEmail(session.user.email || "");
+      setAuthChecked(true);
+      fetchRecipes();
+    };
+
+    checkLogin();
+  }, [router]);
 
   const addRecipe = async () => {
     if (!name || !yieldCount) {
-      alert("レシピ名と製造個数は必須です");
+      alert("レシピ名と製造個数を入力してください");
       return;
     }
 
@@ -69,12 +90,40 @@ export default function RecipesPage() {
     fetchRecipes();
   };
 
+  const logout = async () => {
+    await supabase.auth.signOut();
+    router.push("/login");
+  };
+
+  if (!authChecked) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gray-100">
+        <p className="text-gray-600">ログイン確認中...</p>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-gray-100 p-8">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="mb-6 text-4xl font-bold text-gray-900">
-          レシピ管理
-        </h1>
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900">
+              レシピ管理
+            </h1>
+
+            <p className="mt-1 text-sm text-gray-500">
+              ログイン中：{userEmail}
+            </p>
+          </div>
+
+          <button
+            onClick={logout}
+            className="rounded bg-gray-700 px-4 py-2 font-bold text-white"
+          >
+            ログアウト
+          </button>
+        </div>
 
         <div className="mb-8 rounded-xl bg-white p-6 shadow">
           <h2 className="mb-4 text-2xl font-bold">レシピを登録</h2>
@@ -107,39 +156,45 @@ export default function RecipesPage() {
         <div className="rounded-xl bg-white p-6 shadow">
           <h2 className="mb-4 text-2xl font-bold">レシピ一覧</h2>
 
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b bg-gray-50">
-                <th className="p-3 text-left">レシピ名</th>
-                <th className="p-3 text-right">製造個数</th>
-                <th className="p-3 text-center">操作</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {recipes.map((recipe) => (
-                <tr key={recipe.id} className="border-b">
-                  <td className="p-3">
-                  <Link
-                       href={`/recipes/${recipe.id}`}
-                    className="text-blue-600 hover:underline"
-                    >
-                  {recipe.name}
-                  </Link>
-                    </td>
-                  <td className="p-3 text-right">{recipe.yield_count}個</td>
-                  <td className="p-3 text-center">
-                    <button
-                      onClick={() => deleteRecipe(recipe.id)}
-                      className="rounded bg-red-600 px-3 py-1 text-white"
-                    >
-                      削除
-                    </button>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b bg-gray-50">
+                  <th className="p-3 text-left">レシピ名</th>
+                  <th className="p-3 text-right">製造個数</th>
+                  <th className="p-3 text-center">操作</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+
+              <tbody>
+                {recipes.map((recipe) => (
+                  <tr key={recipe.id} className="border-b">
+                    <td className="p-3">
+                      <Link
+                        href={`/recipes/${recipe.id}`}
+                        className="text-blue-600 hover:underline"
+                      >
+                        {recipe.name}
+                      </Link>
+                    </td>
+
+                    <td className="p-3 text-right">
+                      {recipe.yield_count}個
+                    </td>
+
+                    <td className="p-3 text-center">
+                      <button
+                        onClick={() => deleteRecipe(recipe.id)}
+                        className="rounded bg-red-600 px-3 py-1 text-white"
+                      >
+                        削除
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {recipes.length === 0 && (
             <p className="mt-4 text-gray-500">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
 
 type Recipe = {
@@ -38,6 +38,9 @@ type RecipeItem = {
 };
 
 export default function RecipeDetailPage() {
+  const router = useRouter();
+  const [authChecked, setAuthChecked] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
   const params = useParams();
   const recipeId = Number(params.id);
 
@@ -123,9 +126,24 @@ export default function RecipeDetailPage() {
     setItems((itemData || []) as unknown as RecipeItem[]);
   };
 
-  useEffect(() => {
+ useEffect(() => {
+  const checkLogin = async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session) {
+      router.push("/login");
+      return;
+    }
+
+    setUserEmail(session.user.email || "");
+    setAuthChecked(true);
     fetchData();
-  }, []);
+  };
+
+  checkLogin();
+}, [router]);
 
   const addItem = async () => {
     if (!ingredientId || !amountG) {
@@ -361,14 +379,42 @@ const ingredientLabelText = [ingredientLine, allergenLine]
     }
   };
 
+const logout = async () => {
+  await supabase.auth.signOut();
+  router.push("/login");
+};
+
+if (!authChecked) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-gray-100">
+      <p className="text-gray-600">ログイン確認中...</p>
+    </main>
+  );
+}
+
   return (
     <main className="min-h-screen bg-gray-100 p-8">
       <div className="mx-auto max-w-6xl">
-        <h1 className="mb-2 text-4xl font-bold text-gray-900">
-          {recipe?.name || "レシピ詳細"}
-        </h1>
+        <div className="mb-6 flex items-center justify-between gap-4">
+  <div>
+    <h1 className="text-4xl font-bold text-gray-900">
+      {recipe?.name || "レシピ詳細"}
+    </h1>
 
-        <p className="mb-6 text-gray-600">製造個数：{yieldCount}個</p>
+    <p className="mt-1 text-gray-600">製造個数：{yieldCount}個</p>
+
+    <p className="mt-1 text-sm text-gray-500">
+      ログイン中：{userEmail}
+    </p>
+  </div>
+
+  <button
+    onClick={logout}
+    className="rounded bg-gray-700 px-4 py-2 font-bold text-white"
+  >
+    ログアウト
+  </button>
+</div>
 
         <div className="mb-8 rounded-xl bg-white p-6 shadow">
           <h2 className="mb-4 text-2xl font-bold">販売価格・包材原価</h2>
