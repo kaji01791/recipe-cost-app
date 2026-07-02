@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 
 type Ingredient = {
@@ -19,6 +20,9 @@ type Ingredient = {
 };
 
 export default function Home() {
+  const router = useRouter();
+  const [authChecked, setAuthChecked] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
 
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -51,8 +55,23 @@ export default function Home() {
   };
 
   useEffect(() => {
+  const checkLogin = async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session) {
+      router.push("/login");
+      return;
+    }
+
+    setUserEmail(session.user.email || "");
+    setAuthChecked(true);
     fetchIngredients();
-  }, []);
+  };
+
+  checkLogin();
+}, [router]);
 
   const clearForm = () => {
     setEditingId(null);
@@ -222,12 +241,39 @@ export default function Home() {
     fetchIngredients();
   };
 
+const logout = async () => {
+  await supabase.auth.signOut();
+  router.push("/login");
+};
+
+if (!authChecked) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-gray-100">
+      <p className="text-gray-600">ログイン確認中...</p>
+    </main>
+  );
+}
+
   return (
     <main className="min-h-screen bg-gray-100 p-8">
       <div className="mx-auto max-w-7xl">
-        <h1 className="mb-6 text-4xl font-bold text-gray-900">
-          原材料管理
-        </h1>
+        <div className="mb-6 flex items-center justify-between gap-4">
+  <div>
+    <h1 className="text-4xl font-bold text-gray-900">
+      原材料管理
+    </h1>
+    <p className="mt-1 text-sm text-gray-500">
+      ログイン中：{userEmail}
+    </p>
+  </div>
+
+  <button
+    onClick={logout}
+    className="rounded bg-gray-700 px-4 py-2 font-bold text-white"
+  >
+    ログアウト
+  </button>
+</div>
 
         <div className="mb-8 rounded-xl bg-white p-6 shadow">
           <h2 className="mb-4 text-2xl font-bold">
