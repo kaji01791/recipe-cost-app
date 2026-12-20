@@ -24,3 +24,67 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* スマートフォン向け表示調整 */
+
+@media (max-width: 767px) {
+
+  main {
+    padding: 16px;
+  }
+
+  main h1 {
+    font-size: 24px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  main h2 {
+    font-size: 20px;
+    line-height: 1.4;
+  }
+
+  main p {
+    overflow-wrap: anywhere;
+  }
+
+  main input,
+  main select,
+  main textarea {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  main .grid > * {
+    min-width: 0;
+  }
+
+  main button {
+    min-height: 44px;
+  }
+
+  main .rounded-xl.bg-white {
+    padding: 16px;
+  }
+
+  main .overflow-x-auto {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  main .overflow-x-auto > table {
+    min-width: max-content;
+  }
+
+  main th,
+  main td {
+    padding: 10px;
+    white-space: nowrap;
+  }
+
+  main .mb-6.flex.items-center.justify-between {
+    flex-wrap: wrap;
+  }
+
+}

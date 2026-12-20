@@ -9,100 +9,150 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
 
   const signIn = async () => {
-    if (!email || !password) {
-      alert("メールアドレスとパスワードを入力してください");
+    if (!email.trim() || !password) {
+      setMessage("メールアドレスとパスワードを入力してください");
       return;
     }
 
     setLoading(true);
+    setMessage("");
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
-    setLoading(false);
+      if (error) {
+        setMessage("ログインエラー：" + error.message);
+        return;
+      }
 
-    if (error) {
-      alert("ログインエラー: " + error.message);
-      return;
+      router.replace("/home");
+
+    } catch {
+      setMessage("通信エラーが発生しました");
+
+    } finally {
+      setLoading(false);
     }
-
-    router.push("/");
   };
 
   const signUp = async () => {
-    if (!email || !password) {
-      alert("メールアドレスとパスワードを入力してください");
+    if (!email.trim() || !password) {
+      setMessage("メールアドレスとパスワードを入力してください");
       return;
     }
 
     if (password.length < 6) {
-      alert("パスワードは6文字以上で入力してください");
+      setMessage("パスワードは6文字以上で入力してください");
       return;
     }
 
     setLoading(true);
+    setMessage("");
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+      });
 
-    setLoading(false);
+      if (error) {
+        setMessage("新規登録エラー：" + error.message);
+        return;
+      }
 
-    if (error) {
-      alert("新規登録エラー: " + error.message);
-      return;
+      if (data.session) {
+        router.replace("/home");
+      } else {
+        setMessage(
+          "登録したメールアドレスをご確認ください。メール認証後にログインしてください。"
+        );
+      }
+
+    } catch {
+      setMessage("通信エラーが発生しました");
+
+    } finally {
+      setLoading(false);
     }
-
-    alert(
-      "新規登録しました。メール確認が必要な設定の場合は、届いたメールを確認してください。"
-    );
-
-    router.push("/");
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-100 p-8">
-      <div className="w-full max-w-md rounded-xl bg-white p-8 shadow">
-        <h1 className="mb-6 text-3xl font-bold text-gray-900">
-          ログイン
-        </h1>
+    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-4 text-gray-900">
 
-        <div className="grid gap-4">
-          <label className="grid gap-1">
-            <span className="font-bold">メールアドレス</span>
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lg md:p-8">
+
+        <div className="mb-8 text-center">
+
+          <h1 className="text-3xl font-bold text-slate-800">
+            Recipe Manager
+          </h1>
+
+          <p className="mt-2 text-sm text-gray-500">
+            レシピ・原価・栄養成分管理
+          </p>
+
+        </div>
+
+        <h2 className="mb-5 text-xl font-bold">
+          ログイン
+        </h2>
+
+        <div className="grid gap-5">
+
+          <label className="grid gap-2">
+            <span className="font-bold">
+              メールアドレス
+            </span>
+
             <input
-              className="rounded border p-3"
+              className="w-full rounded-lg border border-gray-300 p-3"
               type="email"
+              autoComplete="email"
               placeholder="example@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
 
-          <label className="grid gap-1">
-            <span className="font-bold">パスワード</span>
+          <label className="grid gap-2">
+            <span className="font-bold">
+              パスワード
+            </span>
+
             <input
-              className="rounded border p-3"
+              className="w-full rounded-lg border border-gray-300 p-3"
               type="password"
-              placeholder="6文字以上"
+              autoComplete="current-password"
+              placeholder="パスワード"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>
+
         </div>
 
+        {message && (
+          <p
+            role="status"
+            className="mt-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-700"
+          >
+            {message}
+          </p>
+        )}
+
         <div className="mt-6 grid gap-3">
+
           <button
             onClick={signIn}
             disabled={loading}
-            className="rounded bg-blue-600 px-6 py-3 font-bold text-white disabled:opacity-50"
+            className="w-full rounded-lg bg-blue-600 px-6 py-3 font-bold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {loading ? "処理中..." : "ログイン"}
           </button>
@@ -110,15 +160,17 @@ export default function LoginPage() {
           <button
             onClick={signUp}
             disabled={loading}
-            className="rounded bg-black px-6 py-3 font-bold text-white disabled:opacity-50"
+            className="w-full rounded-lg border border-blue-600 px-6 py-3 font-bold text-blue-600 disabled:opacity-50"
           >
             新規登録
           </button>
+
         </div>
 
-        <p className="mt-4 text-sm text-gray-500">
-          初めて使う場合は、メールアドレスとパスワードを入力して「新規登録」を押してください。
+        <p className="mt-6 text-center text-sm text-gray-500">
+          初めてご利用の方は新規登録してください。
         </p>
+
       </div>
     </main>
   );
